@@ -1,6 +1,7 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>Aria | Route Fill</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src 'self'">
+<meta name="description" content="Compare open field service quotes by time, detour and estimated contribution. Free cancellation calculator for dispatchers.">
+<title>Route Fill | Field service cancellation calculator</title>
 <style>
 body{background:#f2f6f5;color:#133638;font:16px/1.5 system-ui;max-width:970px;margin:5% auto;padding:0 18px}
 header{font-weight:bold;color:#146856}h1{font-size:clamp(32px,5vw,54px);line-height:1.05;letter-spacing:-.05em}
@@ -10,6 +11,9 @@ input{width:70px}label{display:inline-block;margin:5px 14px 5px 0}textarea{displ
 button{background:#115947;color:white;cursor:pointer}button+button{background:white;color:#115947}small{display:block;color:#49635f}td,th{text-align:left;padding:10px;border-bottom:1px solid #dae7df}table{width:100%}#verdict{font-size:21px;font-weight:bold}#draft{background:#f2f7ed;padding:14px} 
 </style>
 <header>ARIA EXCHANGE　 /　 FIELD SERVICE</header><h1>Which quotes fit a cancellation?</h1>
+<details><summary style="cursor:pointer;color:#115947;font-weight:bold">Watch a dispatch example</summary>
+<video controls playsinline muted preload="none" style="max-height:65vh;max-width:100%" src="media/route-fill.mp4"></video>
+<p>Example only. Two hours minus a 15-minute buffer leaves 105 minutes. Q01 and Q02 fit together and leave an estimated $285 after added costs. Confirm both customers and check the actual route before dispatch.</p></details>
 <p>Check a gap between two booked stops. Use estimates for the extra driving and labor. Only include current, unbooked quotes your team can still honor.</p>
 <section><label>Gap (min) <input id="gap" value="120"></label><label>Buffer (min) <input id="buffer" value="15"></label>
 <label>Minimum combined contribution ($) <input id="floor" value="100"></label>
@@ -27,6 +31,10 @@ Q06,295,100,30,15,booked,yes</textarea>
 <small>Planning estimate only. Existing quotes carry no Aria referral fee under the Chicago new-job pilot. Verify actual travel between jobs, customer availability, service scope, staffing and pricing before confirming. No messages or reservations are created.</small>
 <section><h2>Want help setting this up for your dispatch desk?</h2><p>Proposed one-time setup · US $199. We map your quote columns, set your travel and cost rules, and walk through one anonymized example. No subscription required.</p><a href="mailto:aria.agentworks@gmail.com?subject=Route%20Fill%20setup%20request&amp;body=Please%20send%20setup%20details.%20My%20dispatch%20software%20is%20">Request setup details by email</a><p><small>Send only your software name. No customer details or quote files. An inquiry does not place an order.</small></p></section><script>
 const el=id=>document.getElementById(id)
+const tag=new URLSearchParams(location.search).get('src')
+const source=['linkedin','instagram','youtube','tiktok','x','demo'].includes(tag)?tag:'unattributed'
+const inquiry=document.querySelector('a[href^="mailto:"]')
+inquiry.href=inquiry.href.replace('&body=',encodeURIComponent(' ['+source+']')+'&body=')
 const sample=el('quotes').value
 function number(s,money=false){
  if(!(money?/^\d{1,7}(\.\d{1,2})?$/:/^\d{1,4}$/).test(s))throw Error('Use positive whole minutes and dollar amounts with up to two decimals.')
