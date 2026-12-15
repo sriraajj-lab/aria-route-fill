@@ -22,7 +22,10 @@ button{background:#115947;color:white;cursor:pointer}button+button{background:wh
 <small>Use anonymous figures only. Optional setup costs $199 once.</small>
 </details>
 <details id="listen"><summary style="cursor:pointer;color:#115947;font-weight:bold">Ask Aria · hear a quick answer</summary>
-<p>Choose a question. Your browser reads the answer aloud if supported. No microphone, phone call or sign-in required.</p>
+<p>Ask about pricing, examples, integrations or risks. This automated FAQ reads answers aloud where supported. Leave out customer details. Your browser may send microphone audio to its speech provider.</p>
+<label>Question <input id="askText" maxlength="180" autocomplete="off" placeholder="How much is setup?" style="width:100%;box-sizing:border-box"></label>
+<button id="askNow" type="button">Ask</button> <button id="micAsk" type="button" hidden>Speak a question</button>
+<p id="micStatus" role="status"></p>
 <div id="topics" style="display:flex;flex-wrap:wrap;gap:6px"></div>
 <p id="answer" aria-live="polite"></p><button type="button" id="quiet">Stop audio</button>
 </details>
@@ -46,7 +49,11 @@ Q06,295,100,30,15,booked,yes</textarea>
 <small>Planning estimate only. Existing quotes carry no Aria referral fee under the Chicago new-job pilot. Verify actual travel between jobs, customer availability, service scope, staffing and pricing before confirming. No messages or reservations are created.</small>
 <section><h2>Want help setting this up for your dispatch desk?</h2><p>Proposed one-time setup · US $199. We map your quote columns, set your travel and cost rules, and walk through one anonymized example. No subscription required.</p><a href="mailto:aria.agentworks@gmail.com?subject=Route%20Fill%20setup%20request&amp;body=Please%20send%20setup%20details.%20My%20dispatch%20software%20is%20">Request setup details by email</a><p><small>Send only your software name. No customer details or quote files. An inquiry does not place an order.</small></p></section><script>
 const el=id=>document.getElementById(id)
-const quiet=()=>window.speechSynthesis?.cancel()
+let listening=null
+const quiet=()=>{
+ window.speechSynthesis?.cancel()
+ if(listening){const old=listening;listening=null;old.abort();el('micStatus').textContent='';el('micAsk').textContent='Speak a question'}
+}
 el('quiet').onclick=quiet
 el('listen').ontoggle=()=>{if(!el('listen').open)quiet()}
 window.addEventListener('pagehide',quiet)
@@ -65,6 +72,34 @@ for(const [topic,answer] of Object.entries({
  }}
  el('topics').append(b)
 }
+const askAria=()=>{
+ quiet()
+ const q=el('askText').value.toLowerCase()
+ const choice=[/how.*work|what is|schedule|buffer|gap|route fill/,/example|demo|show/,/cost|price|pricing|charge|free|much|setup|subscription|199/,/connect|integrat|software|crm|jobber|servicetitan|housecall|customer data/,/risk|wrong|pitfall|guarantee|limit/]
+ const index=[4,3,2,1,0].find(i=>choice[i].test(q))
+ if(index!==undefined)el('topics').children[index].click()
+ else el('answer').textContent='I can answer the five topics below. For other questions, use the setup email link at the bottom of this page.'
+}
+el('askNow').onclick=askAria
+el('askText').onkeydown=e=>{if(e.key==='Enter')askAria()}
+const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition
+if(Recognition){
+ const mic=el('micAsk'),status=el('micStatus')
+ mic.hidden=false
+ mic.onclick=()=>{
+  if(listening)return quiet()
+  quiet()
+  const r=listening=new Recognition()
+  r.lang='en-US'
+  mic.textContent='Cancel microphone'
+  status.textContent='Listening for one question…'
+  const finish=msg=>{listening=null;mic.textContent='Speak a question';status.textContent=msg}
+  r.onresult=e=>{if(listening!==r)return;finish('');r.stop();el('askText').value=e.results[0][0].transcript;askAria()}
+  r.onerror=r.onend=()=>{if(listening===r)finish('No question captured. Type or choose a question below.')}
+  try{r.start()}catch{r.onerror()}
+ }
+}
+if(location.hash==='#listen')el('listen').open=true
 const tag=new URLSearchParams(location.search).get('src')
 const source=['linkedin','instagram','youtube','tiktok','x','demo','training','whatsapp'].includes(tag)?tag:'unattributed'
 const inquiry=document.querySelector('a[href^="mailto:"]')
