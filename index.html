@@ -11,6 +11,16 @@ input{width:70px}label{display:inline-block;margin:5px 14px 5px 0}textarea{displ
 button{background:#115947;color:white;cursor:pointer}button+button{background:white;color:#115947}small{display:block;color:#49635f}td,th{text-align:left;padding:10px;border-bottom:1px solid #dae7df}table{width:100%}#verdict{font-size:21px;font-weight:bold}#draft{background:#f2f7ed;padding:14px} 
 </style>
 <header>ARIA EXCHANGE　 /　 FIELD SERVICE</header><h1>Which quotes fit a cancellation?</h1>
+<details id="drill" style="background:#fff;border-radius:16px;padding:18px;margin-bottom:16px">
+<summary style="cursor:pointer;font-weight:bold;color:#115947">Try a 30-second dispatch challenge</summary>
+<small>FICTIONAL TRAINING EXAMPLE</small>
+<p>You have 105 minutes after your buffer. A traffic delay takes another 10. Which pair now fits and leaves the most after added costs?</p>
+<p>Q01 · 70 min · $150 left<br>Q02 · 35 min · $135 left<br>Q03 · 40 min · $140 left</p>
+<div style="display:flex;flex-wrap:wrap;gap:8px"><button>Q01 + Q02</button><button>Q01 + Q03</button><button>Q02 + Q03</button></div>
+<p id="feedback" aria-live="polite"></p>
+<a id="reviewOffer">Request a free review of one opening</a>
+<small>Use anonymous figures only. Optional setup costs $199 once.</small>
+</details>
 <details id="listen"><summary style="cursor:pointer;color:#115947;font-weight:bold">Ask Aria · hear a quick answer</summary>
 <p>Choose a question. Your browser reads the answer aloud if supported. No microphone, phone call or sign-in required.</p>
 <div id="topics" style="display:flex;flex-wrap:wrap;gap:6px"></div>
@@ -56,9 +66,14 @@ for(const [topic,answer] of Object.entries({
  el('topics').append(b)
 }
 const tag=new URLSearchParams(location.search).get('src')
-const source=['linkedin','instagram','youtube','tiktok','x','demo'].includes(tag)?tag:'unattributed'
+const source=['linkedin','instagram','youtube','tiktok','x','demo','training','whatsapp'].includes(tag)?tag:'unattributed'
 const inquiry=document.querySelector('a[href^="mailto:"]')
 inquiry.href=inquiry.href.replace('&body=',encodeURIComponent(' ['+source+']')+'&body=')
+el('drill').open=source==='training'
+el('reviewOffer').href=inquiry.href.split('?')[0]+'?subject='+encodeURIComponent('Route Fill opening review ['+source+']')+'&body='+encodeURIComponent('Please send the anonymous worksheet for one free review.')
+el('drill').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{
+ el('feedback').textContent=['105 minutes is 10 too many. Try again.','110 minutes is 15 too many. Try again.','Correct. Q02 and Q03 leave $275 and 20 minutes to spare. Q02 also fits the $285 plan before the delay. Check its availability first.'][i]
+})
 const sample=el('quotes').value
 function number(s,money=false){
  if(!(money?/^\d{1,7}(\.\d{1,2})?$/:/^\d{1,4}$/).test(s))throw Error('Use positive whole minutes and dollar amounts with up to two decimals.')
@@ -94,6 +109,10 @@ function run(){
   el('verdict').textContent=result.items.length?result.items.join(' + ')+' · '+usd(result.value)+' estimated contribution':'No combination clears the target'
   const used=result.entries.filter(x=>result.items.includes(x.id)).reduce((n,x)=>n+x.time,0)
   el('detail').textContent=used+' of '+cap+' minutes selected. Assumes each detour is independent. Confirm one job at a time and recalculate after any change.'
+  if(result.items.length && used>cap-10){
+   const alt=cap>10?optimize(el('quotes').value,cap-10,number(el('floor').value,true)):null
+   el('detail').textContent+=' If you lose 10 minutes, '+(alt?.items.length?'consider '+alt.items.join(' + ')+' for '+usd(alt.value)+' estimated contribution.':'no combination clears your target.')
+  }
   for(const cells of [['Quote','Minutes','Contribution','Review'],...result.entries.map(x=>[x.id,x.time,usd(x.amount),result.items.includes(x.id)?'Check availability':x.reason])]){
    const row=el('results').insertRow()
    cells.forEach(v=>row.insertCell().textContent=v)
