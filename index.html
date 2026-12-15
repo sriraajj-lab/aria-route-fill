@@ -1,0 +1,78 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Aria | Route Fill</title>
+<style>
+body{background:#f2f6f5;color:#133638;font:16px/1.5 system-ui;max-width:970px;margin:5% auto;padding:0 18px}
+header{font-weight:bold;color:#146856}h1{font-size:clamp(32px,5vw,54px);line-height:1.05;letter-spacing:-.05em}
+section{background:white;padding:22px;border-radius:16px;margin:15px 0;overflow:auto}
+input,textarea,button{font:inherit;padding:9px;border:1px solid #98ada9;border-radius:7px;color:inherit}
+input{width:70px}label{display:inline-block;margin:5px 14px 5px 0}textarea{display:block;width:100%;box-sizing:border-box;font:15px/1.7 monospace;margin:15px 0}
+button{background:#115947;color:white;cursor:pointer}button+button{background:white;color:#115947}small{display:block;color:#49635f}td,th{text-align:left;padding:10px;border-bottom:1px solid #dae7df}table{width:100%}#verdict{font-size:21px;font-weight:bold}#draft{background:#f2f7ed;padding:14px} 
+</style>
+<header>ARIA EXCHANGE　 /　 FIELD SERVICE</header><h1>Which quotes fit a cancellation?</h1>
+<p>Check a gap between two booked stops. Use estimates for the extra driving and labor. Only include current, unbooked quotes your team can still honor.</p>
+<section><label>Gap (min) <input id="gap" value="120"></label><label>Buffer (min) <input id="buffer" value="15"></label>
+<label>Minimum combined contribution ($) <input id="floor" value="100"></label>
+<p>One line per quote, in this order</p>
+<b>ID, quote $, total added costs $, work minutes, detour minutes, status, permission</b>
+<small>Include all extra travel, labor and materials in costs. Use codes such as Q01. Only open,yes qualifies. Keep names and contact details out. This calculator does not upload your entries. Printing creates a separate copy.</small>
+<textarea aria-label="Anonymous quotes" id="quotes" rows="6">Q01,300,150,55,15,open,yes
+Q02,250,115,25,10,open,yes
+Q03,220,80,30,10,open,yes
+Q04,520,130,100,25,open,yes
+Q05,500,115,20,10,open,no
+Q06,295,100,30,15,booked,yes</textarea>
+<button id="run">Find best fit</button> <button id="clear">Clear example</button> <button id="print">Print review</button>
+</section><section aria-live="polite"><small id="mode"></small><div id="verdict"></div><p id="detail"></p><table id="results"></table><p id="draft"></p></section>
+<small>Planning estimate only. Existing quotes carry no Aria referral fee under the Chicago new-job pilot. Verify actual travel between jobs, customer availability, service scope, staffing and pricing before confirming. No messages or reservations are created.</small>
+<section><h2>Want help setting this up for your dispatch desk?</h2><p>Proposed one-time setup · US $199. We map your quote columns, set your travel and cost rules, and walk through one anonymized example. No subscription required.</p><a href="mailto:aria.agentworks@gmail.com?subject=Route%20Fill%20setup%20request&amp;body=Please%20send%20setup%20details.%20My%20dispatch%20software%20is%20">Request setup details by email</a><p><small>Send only your software name. No customer details or quote files. An inquiry does not place an order.</small></p></section><script>
+const el=id=>document.getElementById(id)
+const sample=el('quotes').value
+function number(s,money=false){
+ if(!(money?/^\d{1,7}(\.\d{1,2})?$/:/^\d{1,4}$/).test(s))throw Error('Use positive whole minutes and dollar amounts with up to two decimals.')
+ return money?Math.round(Number(s)*100):Number(s)
+}
+function optimize(text,capacity,minimum){
+ const rows=text.trim().split(/\r?\n/).map(line=>line.split(',').map(s=>s.trim().toLowerCase()))
+ if(rows.length>100||capacity<1||capacity>720)throw Error('Use 1–100 quotes and 1–720 available minutes after the buffer.')
+ const entries=rows.map((row,index)=>{
+  const [id,price,cost,work,drive,status,permission]=row
+  if(row.length!==7||!/^q\d{1,6}$/.test(id)||!number(work))throw Error('Check the seven fields, Q code and work duration on row '+(index+1))
+  const time=number(work)+number(drive),amount=number(price,true)-number(cost,true)
+  const reason=rows.filter(r=>r[0]===id).length>1?'Duplicate ID':status!=='open'?'Closed or unavailable':permission!=='yes'?'Permission missing':time>capacity?'Too long':amount<=0?'No contribution':'Eligible'
+  return {id:id.toUpperCase(),time,amount,reason}
+ })
+ const best=Array.from({length:capacity+1},()=>({value:0,items:[]}))
+ for(const item of entries.filter(x=>x.reason==='Eligible')){
+  for(let m=capacity;m>=item.time;m--){
+   const base=best[m-item.time],value=base.value+item.amount
+   if(value>best[m].value)best[m]={value,items:[...base.items,item.id]}
+  }
+ }
+ const winner=best[capacity]
+ return {entries,value:winner.value,items:winner.value>=minimum?winner.items:[]}
+}
+const usd=n=>'$'+(n/100).toFixed(2)
+function run(){
+ for(const id of ['results','draft','detail','verdict'])el(id).textContent=''
+ el('mode').textContent=el('quotes').value===sample?'FICTIONAL EXAMPLE':'LOCAL ESTIMATE'
+ try{
+  const cap=number(el('gap').value)-number(el('buffer').value)
+  const result=optimize(el('quotes').value,cap,number(el('floor').value,true))
+  el('verdict').textContent=result.items.length?result.items.join(' + ')+' · '+usd(result.value)+' estimated contribution':'No combination clears the target'
+  const used=result.entries.filter(x=>result.items.includes(x.id)).reduce((n,x)=>n+x.time,0)
+  el('detail').textContent=used+' of '+cap+' minutes selected. Assumes each detour is independent. Confirm one job at a time and recalculate after any change.'
+  for(const cells of [['Quote','Minutes','Contribution','Review'],...result.entries.map(x=>[x.id,x.time,usd(x.amount),result.items.includes(x.id)?'Check availability':x.reason])]){
+   const row=el('results').insertRow()
+   cells.forEach(v=>row.insertCell().textContent=v)
+  }
+  if(result.items.length)el('draft').textContent='Suggested message for the first selected quote, after the route is checked — “We may be near you during [confirmed window]. Do you still need the work we quoted? If so, would that time suit you? We’ll confirm before dispatch. Reply STOP to opt out.”'
+ }catch(e){el('verdict').textContent=e.message}
+}
+el('clear').onclick=()=>{el('quotes').value='';document.querySelector('section[aria-live]').hidden=true;el('quotes').focus()}
+document.querySelector('section').oninput=()=>document.querySelector('section[aria-live]').hidden=true
+el('run').onclick=()=>{document.querySelector('section[aria-live]').hidden=false;run()}
+el('print').onclick=()=>window.print()
+run()
+</script></html>
+
