@@ -11,6 +11,11 @@ input{width:70px}label{display:inline-block;margin:5px 14px 5px 0}textarea{displ
 button{background:#115947;color:white;cursor:pointer}button+button{background:white;color:#115947}small{display:block;color:#49635f}td,th{text-align:left;padding:10px;border-bottom:1px solid #dae7df}table{width:100%}#verdict{font-size:21px;font-weight:bold}#draft{background:#f2f7ed;padding:14px} 
 </style>
 <header>ARIA EXCHANGE　 /　 FIELD SERVICE</header><h1>Which quotes fit a cancellation?</h1>
+<details id="listen"><summary style="cursor:pointer;color:#115947;font-weight:bold">Ask Aria · hear a quick answer</summary>
+<p>Choose a question. Your browser reads the answer aloud if supported. No microphone, phone call or sign-in required.</p>
+<div id="topics" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+<p id="answer" aria-live="polite"></p><button type="button" id="quiet">Stop audio</button>
+</details>
 <details><summary style="cursor:pointer;color:#115947;font-weight:bold">Watch a dispatch example</summary>
 <video controls playsinline muted preload="none" style="max-height:65vh;max-width:100%" src="media/route-fill.mp4"></video>
 <p>Example only. Two hours minus a 15-minute buffer leaves 105 minutes. Q01 and Q02 fit together and leave an estimated $285 after added costs. Confirm both customers and check the actual route before dispatch.</p></details>
@@ -31,6 +36,25 @@ Q06,295,100,30,15,booked,yes</textarea>
 <small>Planning estimate only. Existing quotes carry no Aria referral fee under the Chicago new-job pilot. Verify actual travel between jobs, customer availability, service scope, staffing and pricing before confirming. No messages or reservations are created.</small>
 <section><h2>Want help setting this up for your dispatch desk?</h2><p>Proposed one-time setup · US $199. We map your quote columns, set your travel and cost rules, and walk through one anonymized example. No subscription required.</p><a href="mailto:aria.agentworks@gmail.com?subject=Route%20Fill%20setup%20request&amp;body=Please%20send%20setup%20details.%20My%20dispatch%20software%20is%20">Request setup details by email</a><p><small>Send only your software name. No customer details or quote files. An inquiry does not place an order.</small></p></section><script>
 const el=id=>document.getElementById(id)
+const quiet=()=>window.speechSynthesis?.cancel()
+el('quiet').onclick=quiet
+el('listen').ontoggle=()=>{if(!el('listen').open)quiet()}
+window.addEventListener('pagehide',quiet)
+for(const [topic,answer] of Object.entries({
+ 'How does it work?':'Enter your schedule gap and a buffer. Compare current estimates by time and added costs. Only include work you still offer and customers you have permission to contact.',
+ 'Show an example':'In our fictional example, a 520 dollar job takes 125 minutes. You have 105. Two smaller jobs fit and leave an estimated 285 dollars after added costs.',
+ 'What costs $199?':'The calculator is free. The optional 199 dollar one-time setup covers mapping estimate columns, setting travel and cost rules, and walking through one anonymous example. There is no subscription.',
+ 'Will it connect to my software?':'This is a separate calculator. It does not connect to your scheduling software or message your customers. Use anonymous codes and leave out contact information.',
+ 'What could go wrong?':'Two detours may overlap or take longer together. Check actual driving time, technician skills and availability before confirming. No booking or income is guaranteed.'
+})){
+ const b=document.createElement('button')
+ b.type='button';b.textContent=topic
+ b.onclick=()=>{el('answer').textContent=answer;quiet()
+ if(window.speechSynthesis&&window.SpeechSynthesisUtterance){
+ const speech=new SpeechSynthesisUtterance(answer);speech.lang='en-US';speechSynthesis.speak(speech)
+ }}
+ el('topics').append(b)
+}
 const tag=new URLSearchParams(location.search).get('src')
 const source=['linkedin','instagram','youtube','tiktok','x','demo'].includes(tag)?tag:'unattributed'
 const inquiry=document.querySelector('a[href^="mailto:"]')
