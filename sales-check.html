@@ -1,0 +1,40 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sale by sale · Aria Exchange</title>
+<style>
+body{margin:auto;padding:30px 18px;max-width:820px;background:#f7f6f1;color:#163537;font:17px/1.5 system-ui}h1{font:normal clamp(34px,5vw,54px) Georgia;margin:24px 0 6px}p{max-width:680px}small{letter-spacing:.08em;font:600 13px monospace}button{font:bold 16px system-ui;padding:13px;border-radius:8px;margin:4px 4px 4px 0;background:#154e48;color:white;border:0;cursor:pointer}section{background:white;border:1px solid #dadfd7;padding:18px;border-radius:15px;margin:18px 0}div{overflow:auto}table{border-collapse:collapse;width:100%;font:15px/1.6 monospace}td,th{padding:8px;text-align:left;border-bottom:1px solid #ddd;white-space:nowrap}output{display:block;font-weight:600;padding:14px;background:#ffe7cf;border-radius:8px}output.ok{background:#def2dd}footer{font-size:14px}a{color:#14534c}
+</style>
+<small>ARIA EXCHANGE / INTERACTIVE WORK SAMPLE</small>
+<h1>Three sales. Three rows. One missing sale.</h1>
+<p>Even the dollar totals match. A duplicate has hidden a missing purchase of the same value. Compare the sale IDs, then run the import twice to see what changes.</p>
+<section><small>GUMROAD · FICTIONAL SALES</small><div id="source"></div></section>
+<section><small>AIRTABLE · SIMULATED DESTINATION</small><div id="target"></div></section>
+<output id="report" aria-live="polite"></output>
+<p><button id="fix">Reconcile sample</button><button id="retry">Replay sale S01</button><button id="reset">Reset</button></p>
+<footer>Browser simulation only. No account connections or customer data. In a live system, conflicting records need review before any changes. A retry should leave one record per sale, even when one email has multiple purchases. <a href="mailto:aria.agentworks@gmail.com?subject=Sales%20reconciliation">Discuss a test</a></footer>
+<script>
+const el=id=>document.getElementById(id)
+const sales=[['S01','alex@example.com','Dec 12','Book',1900],['S02','sam@example.com','Dec 13','Pack',3900],['S03','alex@example.com','Dec 14','Guide',1900]]
+let rows=[sales[0],sales[0],sales[1]]
+function table(id,data){
+ const markup=data.map(row=>'<tr>'+row.map((x,i)=>'<td>'+(i===4?'$'+(x/100).toFixed(2):x)+'</td>').join('')+'</tr>').join('')
+ el(id).innerHTML='<table><tr><th>Sale</th><th>Buyer</th><th>Date</th><th>Product</th><th>USD</th></tr>'+markup+'</table><b>'+data.length+' rows · $'+(data.reduce((sum,r)=>sum+r[4],0)/100).toFixed(2)+'</b>'
+}
+function draw(note=''){
+ table('source',sales);table('target',rows)
+ const missing=sales.filter(r=>!rows.some(x=>x[0]===r[0])).map(r=>r[0])
+ const duplicates=rows.filter((r,i)=>rows.findIndex(x=>x[0]===r[0])!==i).map(r=>r[0])
+ const ok=!missing.length&&!duplicates.length
+ el('report').className=ok?'ok':''
+ el('report').textContent=note+(ok?'All sale IDs match. Alex has two purchases.':'Missing '+missing.join(', ')+' · Duplicate '+duplicates.join(', '))
+}
+el('fix').onclick=()=>{
+ const unique=new Map(rows.map(r=>[r[0],r])),before=unique.size
+ const extra=rows.length-before
+ for(const sale of sales)if(!unique.has(sale[0]))unique.set(sale[0],sale)
+ rows=[...unique.values()]
+ draw((unique.size-before)+' added · '+extra+' exact duplicates removed from sample. ')
+}
+el('retry').onclick=()=>{if(!rows.some(x=>x[0]==='S01'))rows.push(sales[0]);draw('S01 already exists. No row added. ')}
+el('reset').onclick=()=>location.reload()
+draw()
+</script></html>
