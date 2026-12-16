@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One enquiry, one task · Aria Exchange</title>
+<style>
+*{box-sizing:border-box}body{background:#f4f3ed;color:#123137;margin:0;font:17px/1.5 system-ui}main{max-width:880px;padding:32px 20px;margin:auto}header,section{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}small,header{font:600 13px/1.6 monospace;letter-spacing:.05em}h1{font:normal clamp(36px,6vw,60px)/1.1 Georgia;margin:38px 0 16px}p{max-width:660px}article{padding:24px;background:white;border:1px solid #d7ded9;border-radius:16px;margin:24px 0}button{padding:13px 15px;background:#104e47;color:white;border:0;border-radius:7px;font:bold 15px system-ui;cursor:pointer}button:hover{background:#27695d}button:disabled{opacity:.45;cursor:default}button#reset{background:none;color:#184c42;text-decoration:underline}strong{display:block;font:normal 38px Georgia}output{display:block;padding:15px;background:#e6f3de;margin:19px 0}li{padding:10px 0;border-bottom:1px solid #deded8}ol{padding-left:24px}a{color:#155748}footer{font-size:14px;line-height:1.65}
+</style>
+<main><header>ARIA EXCHANGE <span>WORK SAMPLE / 01</span></header>
+<h1>One enquiry, one task.</h1>
+<p>A customer asks for a quote. The website times out and sends the same form again. Then the customer asks about a different service. Which events should reach the sales team?</p>
+<article><section><small>SIMULATED CRM · SAMPLE CONTACT C17</small><button id="reset">Reset</button></section>
+<section style="margin:20px 0"><div><strong id="contacts">0</strong>Contacts</div><div><strong id="tasks">0</strong>Sales tasks</div><div><strong id="skips">0</strong>Retries skipped</div></section>
+<section><button id="first">1 · Request a quote</button><button id="again" disabled>2 · Replay delivery</button><button id="new" disabled>3 · Ask about repairs</button></section>
+<output id="result" aria-live="polite">Start with a quote request. You can replay it as often as you like.</output>
+<ol id="trail" reversed></ol></article>
+<p><b>What to check</b> &nbsp; After all three steps you should see one contact, two tasks and one skipped retry. The original task stays assigned to sales. The repair request goes to service.</p>
+<footer>All records are fictional. This example runs in browser memory and resets on reload. A live integration also needs durable event storage, safe retries and a way to reconcile failed writes. No live CRM is connected.<br><a href="mailto:aria.agentworks@gmail.com?subject=Enquiry%20routing%20pilot">Discuss a paid pilot</a> · <a href="./">See the dispatch calculator</a></footer></main>
+<script>
+const el=id=>document.getElementById(id), people=new Set(), tickets=new Map()
+let skipped=0
+function handle(id,person,team){
+ const duplicate=tickets.has(id),known=people.has(person)
+ if(duplicate) skipped++
+ else{people.add(person);tickets.set(id,{person,team})}
+ el('contacts').textContent=people.size
+ el('tasks').textContent=tickets.size
+ el('skips').textContent=skipped
+ const line=document.createElement('li')
+ line.textContent=id+' · '+(duplicate?'Already received. No second task.':(known?'Existing contact':'New contact')+' · Task assigned to '+team)
+ el('trail').prepend(line)
+ if(el('trail').children.length>8)el('trail').lastChild.remove()
+ el('result').textContent=duplicate?'Same submission ID. The original task stays open.':known?'New submission ID. The same customer needs a different team.':'Quote logged. Now simulate the website resending the same submission.'
+}
+el('first').onclick=()=>{handle('Q101','C17','sales');el('first').disabled=true;el('again').disabled=false}
+el('again').onclick=()=>{handle('Q101','C17','sales');el('new').disabled=tickets.has('R102')}
+el('new').onclick=()=>{handle('R102','C17','service');el('new').disabled=true}
+el('reset').onclick=()=>location.reload()
+</script></html>
